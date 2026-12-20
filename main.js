@@ -16,6 +16,7 @@ const MIME = {
 
 let mainWindow = null;
 let port = 0;
+let staticServer = null;
 const smoke = process.env.JARVIS_SMOKE === "1";
 
 function startStaticServer() {
@@ -49,6 +50,7 @@ function startStaticServer() {
       res.end(data);
     });
   });
+  staticServer = server;
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => resolve(server.address().port));
@@ -68,7 +70,7 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
 
@@ -127,7 +129,28 @@ ipcMain.handle("jarvis:notify", (_event, title, body) => {
 
 app.setName("JARVIS");
 
+const gotLock = smoke ? true : app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
+app.on("before-quit", () => {
+  if (staticServer) {
+    try { staticServer.close(); } catch (_) {}
+    staticServer = null;
+  }
+});
+
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   port = await startStaticServer();
   createWindow();
   buildMenu();
@@ -148,7 +171,8 @@ app.whenReady().then(async () => {
         result.manifestStatus = await mainWindow.webContents.executeJavaScript("fetch('/manifest.webmanifest').then(r => r.status).catch(() => 0)");
         result.iconStatus = await mainWindow.webContents.executeJavaScript("fetch('/icons/icon-192.png').then(r => r.status).catch(() => 0)");
         result.swSupported = await mainWindow.webContents.executeJavaScript("'serviceWorker' in navigator");
-        result.ok = result.manifestStatus === 200 && result.iconStatus === 200;
+        result.jarvisApi = await mainWindow.webContents.executeJavaScript("!!(window.jarvis && window.jarvis.notify)");
+        result.ok = result.manifestStatus === 200 && result.iconStatus === 200 && result.jarvisApi;
       } catch (e) {
         result.error = String(e);
       }

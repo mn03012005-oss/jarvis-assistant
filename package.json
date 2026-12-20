@@ -1,6 +1,6 @@
 {
   "name": "jarvis-assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "JARVIS — a local personal assistant with voice, tasks, reminders, and a JARVIS/ULTRON persona.",
   "main": "main.js",
   "scripts": {

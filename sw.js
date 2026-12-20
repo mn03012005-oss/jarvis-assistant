@@ -1,5 +1,5 @@
 /* JARVIS service worker — offline shell for the installed app. */
-const CACHE = "jarvis-v2";
+const CACHE = "jarvis-v3";
 const ASSETS = [
   "./",
   "./index.html",

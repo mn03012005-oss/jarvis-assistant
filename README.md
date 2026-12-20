@@ -45,8 +45,8 @@ icons/                app icons (192, 512, maskable, apple-touch)
 
 Desktop builds are published in [GitHub Releases](https://github.com/mn03012005-oss/jarvis-assistant/releases):
 
-- `JARVIS-Setup-1.0.0.exe` — installer (Start Menu + desktop shortcut)
-- `JARVIS-portable-1.0.0.exe` — portable build, no installation
+- `JARVIS-Setup-1.0.1.exe` — installer (Start Menu + desktop shortcut)
+- `JARVIS-portable-1.0.1.exe` — portable build, no installation
 
 The desktop app is an Electron shell around the same local assistant. It serves the app from a local loopback server so the PWA features (offline shell, reminders) work in a native window.
 

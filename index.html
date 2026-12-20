@@ -336,7 +336,7 @@
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1.03;
-    u.pitch = persona === "ultron" ? -1 : 0.95;
+    u.pitch = persona === "ultron" ? 0.6 : 0.95;
     if (voice) u.voice = voice;
     setStatus("Speaking", "speaking");
     u.onend = () => setStatus("Standby");
@@ -421,11 +421,14 @@
       let at = null;
       if (timeMatch) {
         text = text.replace(timeMatch[0], "").trim();
-        at = nextAt(parseInt(timeMatch[2], 10), timeMatch[3] ? parseInt(timeMatch[3], 10) : 0);
+        let h = parseInt(timeMatch[2], 10);
+        const min = timeMatch[3] ? parseInt(timeMatch[3], 10) : 0;
         const ap = (timeMatch[4] || "").toLowerCase();
-        if (ap === "pm" && at.getHours() < 12) at.setHours(at.getHours() + 12);
-        if (ap === "am" && at.getHours() === 12) at.setHours(0);
-        if (at < new Date()) at.setDate(at.getDate() + 1);
+        if (ap === "pm" && h < 12) h += 12;
+        if (ap === "am" && h === 12) h = 0;
+        if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+          at = nextAt(h, min);
+        }
       } else {
         const m2 = text.match(/\bin\s+(\d+)\s*(min|minute|minutes|hour|hours)\b/i);
         if (m2) {
@@ -544,6 +547,10 @@
         del.textContent = "✕";
         del.setAttribute("aria-label", "Delete reminder");
         del.addEventListener("click", () => {
+          if (remTimers.has(r.id)) {
+            clearTimeout(remTimers.get(r.id));
+            remTimers.delete(r.id);
+          }
           reminders = reminders.filter(x => x.id !== r.id);
           save(); renderReminders();
         });
@@ -554,19 +561,25 @@
 
   // ---------- reminders ----------
   const fired = new Set();
+  const remTimers = new Map();
   function scheduleReminder(r) {
     const ms = new Date(r.at).getTime() - Date.now();
     if (ms <= 0) return;
-    setTimeout(() => {
+    if (remTimers.has(r.id)) clearTimeout(remTimers.get(r.id));
+    const timer = setTimeout(() => {
+      remTimers.delete(r.id);
       if (fired.has(r.id)) return;
       fired.add(r.id);
+      reminders = reminders.filter(x => x.id !== r.id);
+      save();
       addMsg("assistant", "⏰ Reminder: " + r.text);
       speak("Reminder. " + r.text);
       renderReminders();
       if (window.jarvis && window.jarvis.notify) {
         window.jarvis.notify("JARVIS", "Reminder: " + r.text);
       }
-    }, ms);
+    }, Math.min(ms, 2147483647));
+    remTimers.set(r.id, timer);
   }
 
   // ---------- input ----------
@@ -616,6 +629,7 @@
 
   // ---------- voice ----------
   let recog = null;
+  let isListening = false;
   if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     recog = new SR();
@@ -623,20 +637,21 @@
     recog.interimResults = false;
     recog.maxAlternatives = 1;
     $("#mic").addEventListener("click", () => {
-      if (recog.listening) { recog.stop(); return; }
+      if (isListening) { recog.stop(); return; }
       try {
         setStatus("Listening", "listening");
         $("#mic").classList.add("listening");
         recog.start();
-      } catch (e) { setStatus("Standby"); }
+      } catch (e) { isListening = false; setStatus("Standby"); }
     });
+    recog.onstart = () => { isListening = true; setStatus("Listening", "listening"); $("#mic").classList.add("listening"); };
     recog.onresult = (e) => {
       const text = e.results[e.results.length - 1][0].transcript;
       input.value = text;
       handle(text);
     };
-    recog.onend = () => { setStatus("Standby"); $("#mic").classList.remove("listening"); };
-    recog.onerror = () => { setStatus("Standby"); $("#mic").classList.remove("listening"); };
+    recog.onend = () => { isListening = false; setStatus("Standby"); $("#mic").classList.remove("listening"); };
+    recog.onerror = () => { isListening = false; setStatus("Standby"); $("#mic").classList.remove("listening"); };
   } else {
     $("#mic").disabled = true;
     $("#hint").textContent = "Voice recognition is not available in this browser. Type a command instead.";
