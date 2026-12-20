@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS // Personal Assistant</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#05080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg:#05080d;
+    --panel:rgba(10,18,28,.72);
+    --line:rgba(90,220,255,.18);
+    --text:#dff3ff;
+    --muted:#7d9db3;
+    --accent:#59e1ff;
+    --accent2:#ff4d6d;
+    --good:#58f5a0;
+    --mono:"Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  body[data-persona="ultron"]{
+    --accent:#b06bff;
+    --accent2:#ff4d6d;
+    --panel:rgba(20,10,26,.72);
+    --line:rgba(176,107,255,.22);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 15% -10%, rgba(89,225,255,.12), transparent 60%),
+      radial-gradient(900px 600px at 110% 110%, rgba(255,77,109,.10), transparent 55%),
+      var(--bg);
+    overflow:hidden;
+  }
+  body[data-persona="ultron"]{
+    background:
+      radial-gradient(1200px 700px at 15% -10%, rgba(176,107,255,.14), transparent 60%),
+      radial-gradient(900px 600px at 110% 110%, rgba(255,77,109,.12), transparent 55%),
+      var(--bg);
+  }
+  .bg-grid{
+    position:fixed; inset:0; pointer-events:none; opacity:.25;
+    background-image:
+      linear-gradient(rgba(90,220,255,.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(90,220,255,.08) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(circle at 50% 40%, black, transparent 75%);
+  }
+  .scan{
+    position:fixed; inset:0; pointer-events:none; z-index:50;
+    background:linear-gradient(to bottom, transparent 0%, rgba(90,220,255,.04) 45%, transparent 55%);
+    height:180px; animation:scan 7s linear infinite;
+  }
+  @keyframes scan{ from{transform:translateY(-220px)} to{transform:translateY(100vh)} }
+
+  header{
+    position:relative; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:16px 22px;
+    border-bottom:1px solid var(--line);
+    background:rgba(4,8,14,.55);
+    backdrop-filter:blur(8px);
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{
+    width:40px; height:40px; display:grid; place-items:center;
+    border:1px solid var(--accent); border-radius:10px;
+    color:var(--accent); font-size:20px;
+    box-shadow:0 0 18px rgba(89,225,255,.25), inset 0 0 12px rgba(89,225,255,.12);
+  }
+  h1{font-size:19px; letter-spacing:.32em; margin:0; font-weight:600}
+  .brand p{margin:2px 0 0; font-size:11px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase}
+  .status{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--muted)}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 10px var(--good); animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .personas{display:flex; gap:6px; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:999px; padding:4px}
+  .personas button{
+    border:0; background:transparent; color:var(--muted);
+    font-family:var(--mono); font-size:10px; letter-spacing:.14em;
+    padding:6px 12px; border-radius:999px; cursor:pointer;
+  }
+  .personas button[aria-pressed="true"]{background:var(--accent); color:#041018; font-weight:700}
+
+  main{
+    position:relative; z-index:5;
+    display:grid;
+    grid-template-columns:260px 1fr 320px;
+    gap:14px;
+    padding:16px 18px 18px;
+    height:calc(100vh - 74px);
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    backdrop-filter:blur(10px);
+    box-shadow:0 12px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .orb-panel{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; padding:24px 16px;
+  }
+  .orb{
+    position:relative; width:150px; height:150px; display:grid; place-items:center;
+  }
+  .orb::before,.orb::after{
+    content:""; position:absolute; inset:0; border-radius:50%;
+    border:1px solid var(--accent);
+    opacity:.5;
+  }
+  .orb::before{animation:ring 4s linear infinite}
+  .orb::after{inset:16px; opacity:.3; animation:ring 5.5s linear infinite reverse}
+  @keyframes ring{to{transform:rotate(360deg)}}
+  .orb-core{
+    width:86px; height:86px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffffff, var(--accent) 45%, #0a2a38 100%);
+    box-shadow:0 0 34px var(--accent), 0 0 80px rgba(89,225,255,.35);
+    transition:transform .2s, box-shadow .2s;
+  }
+  body.listening .orb-core{animation:breathe .8s infinite alternate}
+  body.speaking .orb-core{transform:scale(1.12); box-shadow:0 0 50px var(--accent2), 0 0 110px rgba(255,77,109,.4)}
+  @keyframes breathe{from{transform:scale(1)} to{transform:scale(1.08)}}
+  #voiceStatus{font-family:var(--mono); font-size:11px; letter-spacing:.18em; color:var(--muted); text-transform:uppercase; text-align:center}
+  .hint{font-size:11px; color:var(--muted); text-align:center; line-height:1.5}
+
+  .chat-panel{display:flex; flex-direction:column; overflow:hidden}
+  .chat{flex:1; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:10px; scroll-behavior:smooth}
+  .chat::-webkit-scrollbar{width:8px}
+  .chat::-webkit-scrollbar-thumb{background:rgba(90,220,255,.2); border-radius:8px}
+  .msg{max-width:82%; padding:10px 13px; border-radius:14px; font-size:14px; line-height:1.45; animation:in .18s ease-out}
+  @keyframes in{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .msg.user{align-self:flex-end; background:rgba(89,225,255,.14); border:1px solid rgba(89,225,255,.35); border-bottom-right-radius:4px}
+  .msg.assistant{align-self:flex-start; background:rgba(255,255,255,.045); border:1px solid var(--line); border-bottom-left-radius:4px}
+  .msg .who{display:block; font-family:var(--mono); font-size:9px; letter-spacing:.18em; color:var(--muted); margin-bottom:4px}
+  .system-msg{align-self:center; font-family:var(--mono); font-size:10px; letter-spacing:.12em; color:var(--muted); opacity:.8}
+
+  form#form{display:flex; gap:8px; padding:12px 14px; border-top:1px solid var(--line)}
+  input[type=text], input[type=time]{
+    background:rgba(255,255,255,.045); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:10px 12px; font-size:13px; outline:none;
+    font-family:var(--sans);
+  }
+  input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(89,225,255,.12)}
+  #input{flex:1}
+  button{
+    font-family:var(--mono); cursor:pointer; border-radius:10px;
+    border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--text);
+    padding:10px 13px; font-size:12px;
+  }
+  button:hover{border-color:var(--accent); color:var(--accent)}
+  button.primary{background:var(--accent); color:#041018; border-color:transparent; font-weight:700}
+  button.primary:hover{filter:brightness(1.1)}
+  #mic{font-size:15px; width:42px; padding:10px 0; text-align:center}
+  #mic.listening{animation:breathe .7s infinite alternate; border-color:var(--accent2); color:var(--accent2)}
+
+  .side{display:flex; flex-direction:column; gap:12px; overflow-y:auto}
+  .side::-webkit-scrollbar{width:8px}
+  .side::-webkit-scrollbar-thumb{background:rgba(90,220,255,.2); border-radius:8px}
+  .card{padding:14px}
+  .card h2{margin:0 0 10px; font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); font-weight:600}
+  .row{display:flex; gap:6px; margin-bottom:10px}
+  .row input{flex:1; min-width:0}
+  .row button{padding:10px 12px}
+  ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto}
+  li{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,.035); border:1px solid transparent}
+  li:hover{border-color:var(--line)}
+  li.done{opacity:.45; text-decoration:line-through}
+  li .tick{width:16px; height:16px; border-radius:4px; border:1px solid var(--line); flex:0 0 auto; display:grid; place-items:center; font-size:10px; cursor:pointer}
+  li.done .tick{background:var(--good); border-color:var(--good); color:#041018}
+  li .txt{flex:1; word-break:break-word}
+  li .del{background:transparent; border:0; color:var(--muted); padding:2px 5px; font-size:13px}
+  li .del:hover{color:var(--accent2); border:0}
+  .empty{font-size:11.5px; color:var(--muted); padding:6px 2px}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .chips button{font-size:10.5px; padding:7px 10px; letter-spacing:.03em}
+
+  footer{
+    position:relative; z-index:10;
+    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:8px 22px; font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--muted);
+    border-top:1px solid var(--line); background:rgba(4,8,14,.55);
+  }
+  @media (max-width:1100px){
+    main{grid-template-columns:1fr; height:auto; min-height:calc(100vh - 74px)}
+    .orb-panel{order:2; flex-direction:row; flex-wrap:wrap; justify-content:center}
+    .orb{width:110px; height:110px}
+    .orb-core{width:64px; height:64px}
+    .chat-panel{order:1; height:60vh}
+    .side{order:3; flex-direction:row; overflow-x:auto}
+    .side .card{min-width:240px; flex:1}
+  }
+</style>
+</head>
+<body data-persona="jarvis">
+<div class="bg-grid"></div>
+<div class="scan"></div>
+
+<header>
+  <div class="brand">
+    <div class="logo">◈</div>
+    <div>
+      <h1>JARVIS</h1>
+      <p>Personal Assistant · Core Online</p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div class="status"><span class="dot"></span><span id="clock">--:--:--</span></div>
+    <button id="install" hidden>INSTALL APP</button>
+    <div class="personas" role="group" aria-label="Persona">
+      <button id="pJarvis" aria-pressed="true">JARVIS</button>
+      <button id="pUltron" aria-pressed="false">ULTRON</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel orb-panel">
+    <div class="orb" id="orb"><div class="orb-core"></div></div>
+    <div id="voiceStatus">Standby</div>
+    <div class="hint" id="hint">Click the mic or type a command.<br>Voice works best in Chrome or Edge.</div>
+  </section>
+
+  <section class="panel chat-panel">
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form id="form">
+      <input id="input" type="text" placeholder="Type a command, or click the mic…" autocomplete="off" aria-label="Message">
+      <button type="button" id="mic" title="Speak">🎙</button>
+      <button type="submit" class="primary">Send</button>
+    </form>
+  </section>
+
+  <aside class="side">
+    <div class="panel card">
+      <h2>Tasks</h2>
+      <form id="taskForm" class="row">
+        <input id="taskInput" type="text" placeholder="New task…" autocomplete="off">
+        <button type="submit" aria-label="Add task">+</button>
+      </form>
+      <ul id="tasks"></ul>
+    </div>
+    <div class="panel card">
+      <h2>Reminders</h2>
+      <form id="remForm" class="row">
+        <input id="remInput" type="text" placeholder="Remind me to…" autocomplete="off">
+        <input id="remTime" type="time">
+        <button type="submit" aria-label="Add reminder">+</button>
+      </form>
+      <ul id="reminders"></ul>
+    </div>
+    <div class="panel card">
+      <h2>Quick commands</h2>
+      <div class="chips">
+        <button data-cmd="What time is it?">Time</button>
+        <button data-cmd="Add task: review this request">Add task</button>
+        <button data-cmd="List my tasks">Tasks</button>
+        <button data-cmd="Status">Status</button>
+        <button data-cmd="Help">Help</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span id="footLeft">Local only · nothing leaves this machine</span>
+  <span id="footRight">Voice: offline speech recognition</span>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const chat = $("#chat"), input = $("#input");
+  let persona = "jarvis";
+
+  const personaData = {
+    jarvis: {
+      name: "JARVIS",
+      greet: "Good day, sir. All systems online. How may I assist?",
+      ack: ["Certainly.", "Right away.", "At once.", "Considering…"],
+      ultron: false
+    },
+    ultron: {
+      name: "ULTRON",
+      greet: "System online. I am impatient. What do you want?",
+      ack: ["Done.", "Obviously.", "Processing.", "Finished."],
+      ultron: true
+    }
+  };
+
+  // ---------- persistence ----------
+  let tasks = [];
+  let reminders = [];
+  try {
+    tasks = JSON.parse(localStorage.getItem("jv_tasks") || "[]");
+    reminders = JSON.parse(localStorage.getItem("jv_reminders") || "[]");
+  } catch (e) { tasks = []; reminders = []; }
+
+  const save = () => {
+    try {
+      localStorage.setItem("jv_tasks", JSON.stringify(tasks));
+      localStorage.setItem("jv_reminders", JSON.stringify(reminders));
+    } catch (e) {}
+  };
+
+  // ---------- speech ----------
+  let voice = null;
+  function pickVoice() {
+    if (!window.speechSynthesis) return;
+    const voices = speechSynthesis.getVoices() || [];
+    voice = voices.find(v => /en[-_](GB|US)/i.test(v.lang) && /male|david|daniel|alex|google us english/i.test(v.name))
+         || voices.find(v => /^en/i.test(v.lang))
+         || null;
+  }
+  if ("speechSynthesis" in window) {
+    pickVoice();
+    speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  function setStatus(text, mode) {
+    $("#voiceStatus").textContent = text;
+    document.body.classList.remove("listening", "speaking");
+    if (mode) document.body.classList.add(mode);
+  }
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.03;
+    u.pitch = persona === "ultron" ? -1 : 0.95;
+    if (voice) u.voice = voice;
+    setStatus("Speaking", "speaking");
+    u.onend = () => setStatus("Standby");
+    u.onerror = () => setStatus("Standby");
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- chat ----------
+  function addMsg(who, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + who;
+    const whoEl = document.createElement("span");
+    whoEl.className = "who";
+    whoEl.textContent = who === "user" ? "YOU" : personaData[persona].name;
+    div.appendChild(whoEl);
+    div.appendChild(document.createTextNode(text));
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function addSystem(text) {
+    const div = document.createElement("div");
+    div.className = "system-msg";
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  // ---------- commands ----------
+  function parseTime(s) {
+    const m = s.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+    if (!m) return null;
+    let h = parseInt(m[1], 10);
+    const min = m[2] ? parseInt(m[2], 10) : 0;
+    const ap = (m[3] || "").toLowerCase();
+    if (ap === "pm" && h < 12) h += 12;
+    if (ap === "am" && h === 12) h = 0;
+    if (h > 23 || min > 59) return null;
+    return new Date(); // replaced below
+  }
+
+  function nextAt(h, min) {
+    const d = new Date();
+    d.setHours(h, min, 0, 0);
+    if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
+    return d;
+  }
+
+  function timeString(d) {
+    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+
+  function handle(raw) {
+    const cmd = raw.trim();
+    if (!cmd) return;
+    addMsg("user", cmd);
+    const c = cmd.toLowerCase();
+    const data = personaData[persona];
+
+    if (/(time|what.s the time|clock)/.test(c) && !/remind/.test(c)) {
+      const t = "It is " + timeString(new Date()) + " on " + new Date().toLocaleDateString();
+      addMsg("assistant", t); speak(t); return;
+    }
+    if (/(date|today|day)/.test(c) && !/remind/.test(c)) {
+      const t = "Today is " + new Date().toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      addMsg("assistant", t); speak(t); return;
+    }
+    if (/add task[:\s]*/.test(c)) {
+      const text = cmd.replace(/^add task[:\s]*/i, "").trim();
+      if (text) {
+        tasks.push({ id: Date.now(), text, done: false });
+        save(); renderTasks();
+        const t = data.ack[0] + " Added: " + text + ".";
+        addMsg("assistant", t); speak(t);
+      } else {
+        addMsg("assistant", "What is the task, sir?");
+      }
+      return;
+    }
+    if (/remind(me)?( me)?[:\s]*/.test(c)) {
+      let text = cmd.replace(/^remind(me)?( me)?[:\s]*/i, "").trim();
+      const timeMatch = text.match(/(at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+      let at = null;
+      if (timeMatch) {
+        text = text.replace(timeMatch[0], "").trim();
+        at = nextAt(parseInt(timeMatch[2], 10), timeMatch[3] ? parseInt(timeMatch[3], 10) : 0);
+        const ap = (timeMatch[4] || "").toLowerCase();
+        if (ap === "pm" && at.getHours() < 12) at.setHours(at.getHours() + 12);
+        if (ap === "am" && at.getHours() === 12) at.setHours(0);
+        if (at < new Date()) at.setDate(at.getDate() + 1);
+      } else {
+        const m2 = text.match(/\bin\s+(\d+)\s*(min|minute|minutes|hour|hours)\b/i);
+        if (m2) {
+          const n = parseInt(m2[1], 10);
+          const mult = /hour/.test(m2[2]) ? 3600 : 60;
+          text = text.replace(m2[0], "").trim();
+          at = new Date(Date.now() + (n * mult) * 1000);
+        }
+      }
+      if (text && at) {
+        reminders.push({ id: Date.now(), text, at: at.toISOString() });
+        save(); renderReminders();
+        const t = "Reminder set for " + timeString(at) + ": " + text + ".";
+        addMsg("assistant", t); speak(t);
+        scheduleReminder(reminders[reminders.length - 1]);
+      } else {
+        addMsg("assistant", "What should I remind you, and when? Try 'remind me to call John at 6pm'.");
+      }
+      return;
+    }
+    if (/list(ing)? (my )?tasks|show tasks|what tasks/.test(c)) {
+      if (!tasks.length) {
+        addMsg("assistant", "No tasks. Your list is empty, sir.");
+      } else {
+        const lines = tasks.map((t, i) => (t.done ? "✔ " : "• ") + (i + 1) + ". " + t.text).join("\n");
+        addMsg("assistant", "You have " + tasks.length + " task(s):\n" + lines);
+        speak("You have " + tasks.length + " tasks.");
+      }
+      return;
+    }
+    if (/clear|reset/.test(c) && /chat|conversation/.test(c)) {
+      chat.innerHTML = "";
+      addMsg("assistant", "Conversation cleared.");
+      return;
+    }
+    if (/status|system|how are you/.test(c)) {
+      const t = "All systems operational. " + tasks.length + " active task(s), " + reminders.length + " reminder(s). " + (persona === "ultron" ? "Naturally." : "How may I help?");
+      addMsg("assistant", t); speak(t); return;
+    }
+    if (/help/.test(c)) {
+      const t = "Try: what time is it, add task: buy milk, remind me to call Mom at 6pm, list my tasks, clear chat.";
+      addMsg("assistant", t);
+      if (persona === "jarvis") speak(t); else setTimeout(() => {}, 0);
+      return;
+    }
+    if (/bye|goodbye|shutdown|sleep/.test(c)) {
+      const t = persona === "ultron" ? "Connection terminated." : "Goodbye, sir. I will be here.";
+      addMsg("assistant", t); speak(t); return;
+    }
+
+    const fallback = persona === "ultron"
+      ? "I do not understand that command. Specify a function."
+      : "I did not catch that, sir. Try 'help' for the commands I know.";
+    addMsg("assistant", fallback);
+    speak(fallback);
+  }
+
+  // ---------- renders ----------
+  function renderTasks() {
+    const ul = $("#tasks");
+    ul.innerHTML = "";
+    if (!tasks.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No tasks yet.";
+      ul.appendChild(li);
+      return;
+    }
+    tasks.forEach((t) => {
+      const li = document.createElement("li");
+      li.className = t.done ? "done" : "";
+      const tick = document.createElement("span");
+      tick.className = "tick";
+      tick.textContent = t.done ? "✓" : "";
+      tick.setAttribute("role", "button");
+      tick.setAttribute("tabindex", "0");
+      tick.setAttribute("aria-label", "Toggle task");
+      const txt = document.createElement("span");
+      txt.className = "txt";
+      txt.textContent = t.text;
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", "Delete task");
+      li.append(tick, txt, del);
+      li.addEventListener("click", (e) => {
+        if (e.target === del || e.target === tick) return;
+        t.done = !t.done; save(); renderTasks();
+      });
+      tick.addEventListener("click", (e) => { e.stopPropagation(); t.done = !t.done; save(); renderTasks(); });
+      del.addEventListener("click", (e) => { e.stopPropagation(); tasks = tasks.filter(x => x.id !== t.id); save(); renderTasks(); });
+      ul.appendChild(li);
+    });
+  }
+
+  function renderReminders() {
+    const ul = $("#reminders");
+    ul.innerHTML = "";
+    if (!reminders.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No reminders.";
+      ul.appendChild(li);
+      return;
+    }
+    reminders
+      .slice()
+      .sort((a, b) => new Date(a.at) - new Date(b.at))
+      .forEach((r) => {
+        const li = document.createElement("li");
+        const txt = document.createElement("span");
+        txt.className = "txt";
+        txt.textContent = r.text + " · " + timeString(new Date(r.at));
+        const del = document.createElement("button");
+        del.className = "del";
+        del.textContent = "✕";
+        del.setAttribute("aria-label", "Delete reminder");
+        del.addEventListener("click", () => {
+          reminders = reminders.filter(x => x.id !== r.id);
+          save(); renderReminders();
+        });
+        li.append(txt, del);
+        ul.appendChild(li);
+      });
+  }
+
+  // ---------- reminders ----------
+  const fired = new Set();
+  function scheduleReminder(r) {
+    const ms = new Date(r.at).getTime() - Date.now();
+    if (ms <= 0) return;
+    setTimeout(() => {
+      if (fired.has(r.id)) return;
+      fired.add(r.id);
+      addMsg("assistant", "⏰ Reminder: " + r.text);
+      speak("Reminder. " + r.text);
+      renderReminders();
+    }, ms);
+  }
+
+  // ---------- input ----------
+  $("#form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!v) return;
+    input.value = "";
+    handle(v);
+  });
+
+  $("#taskForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = $("#taskInput").value.trim();
+    if (!v) return;
+    tasks.push({ id: Date.now(), text: v, done: false });
+    save(); renderTasks();
+    $("#taskInput").value = "";
+  });
+
+  $("#remForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("#remInput").value.trim();
+    if (!text) return;
+    const timeVal = $("#remTime").value;
+    let at;
+    if (timeVal) {
+      const parts = timeVal.split(":").map(Number);
+      at = new Date();
+      at.setHours(parts[0] || 0, parts[1] || 0, 0, 0);
+      if (at < new Date()) at.setDate(at.getDate() + 1);
+    } else {
+      at = new Date(Date.now() + 60000);
+    }
+    reminders.push({ id: Date.now(), text, at: at.toISOString() });
+    save(); renderReminders();
+    $("#remInput").value = "";
+    scheduleReminder(reminders[reminders.length - 1]);
+  });
+
+  document.querySelectorAll("[data-cmd]").forEach((b) => {
+    b.addEventListener("click", () => {
+      input.value = b.dataset.cmd;
+      handle(b.dataset.cmd);
+    });
+  });
+
+  // ---------- voice ----------
+  let recog = null;
+  if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recog = new SR();
+    recog.lang = "en-US";
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    $("#mic").addEventListener("click", () => {
+      if (recog.listening) { recog.stop(); return; }
+      try {
+        setStatus("Listening", "listening");
+        $("#mic").classList.add("listening");
+        recog.start();
+      } catch (e) { setStatus("Standby"); }
+    });
+    recog.onresult = (e) => {
+      const text = e.results[e.results.length - 1][0].transcript;
+      input.value = text;
+      handle(text);
+    };
+    recog.onend = () => { setStatus("Standby"); $("#mic").classList.remove("listening"); };
+    recog.onerror = () => { setStatus("Standby"); $("#mic").classList.remove("listening"); };
+  } else {
+    $("#mic").disabled = true;
+    $("#hint").textContent = "Voice recognition is not available in this browser. Type a command instead.";
+  }
+
+  // ---------- persona ----------
+  function setPersona(p) {
+    persona = p;
+    document.body.dataset.persona = p;
+    $("#pJarvis").setAttribute("aria-pressed", String(p === "jarvis"));
+    $("#pUltron").setAttribute("aria-pressed", String(p === "ultron"));
+    $("#footRight").textContent = p === "ultron" ? "Voice: cold, fast, bored" : "Voice: offline speech recognition";
+    addSystem("--- " + personaData[p].name + " ONLINE ---");
+    speak(personaData[p].greet);
+  }
+  $("#pJarvis").addEventListener("click", () => setPersona("jarvis"));
+  $("#pUltron").addEventListener("click", () => setPersona("ultron"));
+
+  // ---------- install ----------
+  let deferredPrompt = null;
+  const installBtn = $("#install");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { installBtn.hidden = true; });
+
+  // ---------- service worker ----------
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+
+  // ---------- clock ----------
+  function tickClock() {
+    $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  // ---------- boot ----------
+  renderTasks();
+  renderReminders();
+  addMsg("assistant", personaData.jarvis.greet);
+  speak(personaData.jarvis.greet);
+  reminders.forEach(scheduleReminder);
+  reminders.forEach((r) => {
+    if (new Date(r.at).getTime() <= Date.now()) {
+      addMsg("assistant", "⏰ Overdue reminder: " + r.text);
+    }
+  });
+})();
+</script>
+</body>
+</html>
