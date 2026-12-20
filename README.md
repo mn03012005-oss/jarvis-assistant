@@ -40,3 +40,21 @@ manifest.webmanifest  PWA metadata
 sw.js                 offline cache
 icons/                app icons (192, 512, maskable, apple-touch)
 ```
+
+## Desktop app (Windows)
+
+Desktop builds are published in [GitHub Releases](https://github.com/mn03012005-oss/jarvis-assistant/releases):
+
+- `JARVIS-Setup-1.0.0.exe` — installer (Start Menu + desktop shortcut)
+- `JARVIS-portable-1.0.0.exe` — portable build, no installation
+
+The desktop app is an Electron shell around the same local assistant. It serves the app from a local loopback server so the PWA features (offline shell, reminders) work in a native window.
+
+Build from source:
+
+```powershell
+npm install
+npm run build
+```
+
+Artifacts land in `dist/`. Binaries are not code-signed, so Windows SmartScreen may show a warning: choose **More info → Run anyway**.

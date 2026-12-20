@@ -563,6 +563,9 @@
       addMsg("assistant", "⏰ Reminder: " + r.text);
       speak("Reminder. " + r.text);
       renderReminders();
+      if (window.jarvis && window.jarvis.notify) {
+        window.jarvis.notify("JARVIS", "Reminder: " + r.text);
+      }
     }, ms);
   }
 

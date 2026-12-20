@@ -1,0 +1,41 @@
+{
+  "name": "jarvis-assistant",
+  "version": "1.0.0",
+  "description": "JARVIS — a local personal assistant with voice, tasks, reminders, and a JARVIS/ULTRON persona.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis portable --publish never"
+  },
+  "build": {
+    "appId": "com.mn030.jarvis",
+    "productName": "JARVIS",
+    "copyright": "Copyright (c) 2026 mn03012005-oss",
+    "icon": "icons/icon.ico",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "icons/**/*"
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "JARVIS",
+      "uninstallDisplayName": "JARVIS"
+    },
+    "artifactName": "JARVIS-Setup-${version}.${ext}",
+    "portable": {
+      "artifactName": "JARVIS-portable-${version}.${ext}"
+    }
+  },
+  "author": "mn03012005-oss",
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  }
+}
